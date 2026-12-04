@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCM | 비트마스킹 최하위 비트(LSB) 손풀이 & 코딩 연계 학습 포털</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .bit-box {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .lsb-highlight {
+      background-color: #fef08a !important;
+      border-color: #ca8a04 !important;
+      color: #854d0e !important;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(202, 138, 4, 0.25);
+    }
+    .hidden { display: none !important; }
+    .worksheet-mode article .no-print { display: none !important; }
+    #ex1RunOut { white-space: pre-line; }
+    @media print {
+      @page { margin: 14mm; }
+      * { background-color: transparent !important; color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
+      header { position: static !important; }
+      #worksheetBanner { display: none !important; }
+      .worksheet-mode article input { color: transparent !important; -webkit-text-fill-color: transparent !important; border-color: #334155 !important; }
+      .worksheet-mode article input::placeholder { color: transparent !important; }
+      pre { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+      .print-card { break-inside: auto !important; }
+      table, pre { break-inside: avoid; }
+
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        border: 2px solid #1e293b !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        margin-bottom: 1.5rem !important;
+      }
+      input[type="text"], input[type="number"] {
+        border: 1.5px solid #334155 !important;
+        background-color: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900 selection:bg-blue-200 selection:text-blue-950">
+
+  <!-- 상단 고정 헤더 -->
+  <header class="bg-white border-b-2 border-slate-900 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5 mb-1">
+          <span class="inline-block bg-slate-900 text-white text-sm font-extrabold px-3 py-1 rounded-md tracking-tight">
+            SCM
+          </span>
+          <span class="inline-block bg-blue-50 text-blue-900 border border-blue-300 text-sm font-bold px-3 py-1 rounded-md font-mono-code">
+            Ph.D KIM | iioii
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
+          비트마스킹 최하위 비트(LSB) 손풀이 &amp; 코딩 연계 학습 포털
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button
+          id="togglePrintModeBtn"
+          type="button"
+          onclick="toggleWorksheetMode()"
+          class="px-4 py-2.5 rounded-lg border-2 border-slate-900 bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm sm:text-base transition cursor-pointer"
+        >
+          수업용 인쇄 모드 (정답 숨기기)
+        </button>
+        <button
+          type="button"
+          onclick="window.print()"
+          class="px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base transition cursor-pointer"
+        >
+          인쇄 / PDF 저장
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 인쇄 모드 안내 배너 -->
+  <div id="worksheetBanner" class="hidden bg-amber-100 border-b-2 border-amber-500 text-amber-950 py-3 px-4">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-base font-bold">
+      <span>[수업용 인쇄 모드 활성화] 정답 확인 결과와 3개 언어 정답 코드 영역이 숨겨졌습니다. 입력했던 답안은 보존되며 인쇄할 때는 빈칸으로 표시됩니다.</span>
+      <button type="button" onclick="toggleWorksheetMode()" class="underline text-amber-900 hover:text-black text-left sm:text-right cursor-pointer no-print">
+        학습 모드로 복귀
+      </button>
+    </div>
+  </div>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+
+    <!-- 핵심 원리 요약 카드 -->
+    <section class="bg-white border-2 border-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm print-card">
+      <div class="border-b-2 border-slate-200 pb-4 mb-5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded">CORE ALGORITHM CONCEPT</span>
+        <h2 class="text-2xl font-black text-slate-950 mt-2">
+          핵심 비트 연산: 최하위 비트 추출(<code class="font-mono-code text-blue-700">x &amp; -x</code>)과 제거(<code class="font-mono-code text-rose-700">x -= lsb</code>)
+        </h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-base leading-relaxed">
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-5">
+          <div class="font-extrabold text-lg text-slate-900 mb-2">1. 최하위 비트(LSB) 추출</div>
+          <p class="font-mono-code text-lg font-bold text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 mb-2">
+            lsb = x &amp; -x
+          </p>
+          <p class="text-slate-700">
+            2의 보수(<code class="font-mono-code">-x = ~x + 1</code>) 성질을 이용해 이진수 <code class="font-mono-code">x</code>에서 <strong>가장 오른쪽에 켜진 비트 1 하나만</strong> 남기고 나머지는 모두 0으로 만듭니다. 정확히는 최하위 1비트(Lowest Set Bit)를 추출하는 연산이며, x = 0이면 결과는 0이고 켜진 비트 위치는 없습니다. C/C++에서는 부호 없는 정수형을 사용합니다.
+          </p>
+        </div>
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-5">
+          <div class="font-extrabold text-lg text-slate-900 mb-2">2. 최하위 비트 제거</div>
+          <p class="font-mono-code text-lg font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 mb-2">
+            x -= lsb &nbsp;(또는 x &amp;= x - 1)
+          </p>
+          <p class="text-slate-700">
+            방금 꺼낸 가장 오른쪽 <code class="font-mono-code">1</code> 비트를 즉시 지워, 다음 반복에서 그다음 켜진 비트를 바로 추출할 수 있게 합니다.
+          </p>
+        </div>
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-5">
+          <div class="font-extrabold text-lg text-slate-900 mb-2">3. 0-based 비트 인덱스 변환</div>
+          <p class="font-mono-code text-sm font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-2">
+            C++: __builtin_ctzll(lsb)<br />
+            Python: lsb.bit_length() - 1
+          </p>
+          <p class="text-slate-700">
+            추출된 <code class="font-mono-code">lsb = 2^k</code>로부터 오른쪽 끝을 <code class="font-mono-code">0</code>번으로 세는 비트 위치 <code class="font-mono-code">k</code>를 구합니다. lsb &gt; 0일 때만 호출합니다. GCC/Clang의 __builtin_ctzll은 고정 폭 정수에서 상수 시간으로 취급하며, Python의 bit_length()는 임의 정밀도 정수의 연산 비용을 일반적으로 단정하지 않습니다. C의 반복 시프트 함수는 위치가 k이면 O(k+1)입니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 섹션 1: 인터랙티브 LSB 시각화 & 단계별 시뮬레이터 -->
+    <section class="bg-white border-2 border-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm print-card no-print">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b-2 border-slate-200 pb-5 mb-6">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded">INTERACTIVE SANDBOX</span>
+          <h2 class="text-2xl font-black text-slate-950 mt-2">
+            실시간 LSB 비트 추출 시뮬레이터 (하위 10비트 시각화)
+          </h2>
+          <p class="text-base text-slate-700 mt-1">
+            임의의 양의 정수(1 ~ 1023)를 입력하거나 예제를 선택한 뒤, <strong>다음 단계 추출</strong> 버튼을 눌러 오른쪽 끝 <code class="font-mono-code">1</code>이 하나씩 제거되는 과정을 추적하세요. 이 화면은 10비트 부호 없는 비트 패턴(2¹⁰을 법으로 한 연산)을 표시합니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 입력 및 프리셋 컨트롤 -->
+      <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-5 mb-6">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-4 justify-between">
+          <div class="flex flex-wrap items-center gap-3">
+            <label for="simInput" class="text-base font-extrabold text-slate-900">초기 정수 x (1~1023):</label>
+            <input
+              id="simInput"
+              type="number"
+              min="1"
+              max="1023"
+              value="26"
+              class="w-28 px-3 py-2 text-lg font-mono-code font-bold border-2 border-slate-900 rounded-lg bg-white text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+            <button
+              type="button"
+              onclick="initSimulator()"
+              class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition cursor-pointer"
+            >
+              설정 / 초기화
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-bold text-slate-600 mr-1">빠른 예제:</span>
+            <button type="button" onclick="loadSimPreset(19)" class="px-3 py-1.5 rounded-lg border-2 border-slate-300 bg-white hover:border-slate-900 font-mono-code font-bold text-sm cursor-pointer">19 (10011₂)</button>
+            <button type="button" onclick="loadSimPreset(21)" class="px-3 py-1.5 rounded-lg border-2 border-slate-300 bg-white hover:border-slate-900 font-mono-code font-bold text-sm cursor-pointer">21 (10101₂)</button>
+            <button type="button" onclick="loadSimPreset(22)" class="px-3 py-1.5 rounded-lg border-2 border-slate-300 bg-white hover:border-slate-900 font-mono-code font-bold text-sm cursor-pointer">22 (10110₂)</button>
+            <button type="button" onclick="loadSimPreset(26)" class="px-3 py-1.5 rounded-lg border-2 border-slate-300 bg-white hover:border-slate-900 font-mono-code font-bold text-sm cursor-pointer">26 (11010₂)</button>
+            <button type="button" onclick="loadSimPreset(44)" class="px-3 py-1.5 rounded-lg border-2 border-slate-300 bg-white hover:border-slate-900 font-mono-code font-bold text-sm cursor-pointer">44 (101100₂)</button>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-3">
+          <button
+            id="simStepBtn"
+            type="button"
+            onclick="stepSimulator()"
+            class="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base shadow-sm transition cursor-pointer"
+          >
+            다음 단계 추출 (x &amp; -x)
+          </button>
+          <button
+            type="button"
+            onclick="initSimulator()"
+            class="px-4 py-2.5 rounded-lg border-2 border-slate-400 bg-white hover:bg-slate-100 text-slate-800 font-bold text-base transition cursor-pointer"
+          >
+            초기화
+          </button>
+          <span id="simStatusMsg" class="text-base font-bold text-blue-900 ml-1"></span>
+        </div>
+      </div>
+
+      <!-- 10비트 시각화 보드 -->
+      <div class="space-y-4 mb-6">
+        <div class="overflow-x-auto">
+          <div class="min-w-[640px] space-y-3">
+            <!-- 인덱스 헤더 -->
+            <div class="grid grid-cols-12 gap-2 items-center text-center">
+              <div class="col-span-2 text-left text-sm font-extrabold text-slate-600">비트 인덱스 (0-based)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">9 (512)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">8 (256)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">7 (128)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">6 (64)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">5 (32)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">4 (16)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">3 (8)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">2 (4)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">1 (2)</div>
+              <div class="font-mono-code text-xs font-bold text-slate-500">0 (1)</div>
+            </div>
+
+            <!-- 현재 x 행 -->
+            <div id="rowCurrentX" class="grid grid-cols-12 gap-2 items-center text-center"></div>
+
+            <!-- 2의 보수 -x 행 -->
+            <div id="rowTwosComp" class="grid grid-cols-12 gap-2 items-center text-center"></div>
+
+            <!-- LSB (x & -x) 행 -->
+            <div id="rowLsb" class="grid grid-cols-12 gap-2 items-center text-center"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 실시간 단계 기록 테이블 -->
+      <div class="overflow-x-auto border-2 border-slate-900 rounded-xl">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900 text-white text-sm sm:text-base">
+              <th class="py-3 px-4 font-bold">단계</th>
+              <th class="py-3 px-4 font-bold">현재 x (십진수 / 이진수)</th>
+              <th class="py-3 px-4 font-bold">lsb = x &amp; -x (십진수 / 이진수)</th>
+              <th class="py-3 px-4 font-bold">추출된 인덱스 (0-based)</th>
+              <th class="py-3 px-4 font-bold">제거 후 x (x - lsb)</th>
+            </tr>
+          </thead>
+          <tbody id="simLogBody" class="divide-y divide-slate-200 text-base font-mono-code bg-white">
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 섹션 2: 손풀이 + 코딩 연계 예제 3개 -->
+    <section class="space-y-10">
+      <div class="border-l-4 border-slate-900 pl-4">
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-950">
+          단계별 손풀이 추적 &amp; 3개 언어(C / C++ / Python) 연계 실습
+        </h2>
+        <p class="text-base sm:text-lg text-slate-700 mt-1">
+          각 예제의 손풀이 표 빈칸을 직접 채워 정답을 확인한 뒤, 아래 미니 실행기와 3개 언어 정답 코드를 비교해 보세요.
+        </p>
+      </div>
+
+      <!-- ==================== 예제 1 ==================== -->
+      <article class="bg-white border-2 border-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-4 mb-6">
+          <div>
+            <span class="inline-block bg-blue-700 text-white text-sm font-extrabold px-3 py-1 rounded-md">예제 1</span>
+            <h3 class="text-xl sm:text-2xl font-black text-slate-950 mt-2">
+              켜진 비트의 위치(0-based)와 개수 세기
+            </h3>
+          </div>
+          <span class="font-mono-code text-sm font-bold bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-lg">
+            기준 입력: mask = 19 (10011₂)
+          </span>
+        </div>
+
+        <!-- 1-1. 손풀이 영역 -->
+        <div class="mb-8">
+          <h4 class="text-lg font-extrabold text-slate-900 mb-2">
+            [1단계] 손풀이 추적 표 채우기 (<code class="font-mono-code">mask = 19 = 10011₂</code>)
+          </h4>
+          <p class="text-base text-slate-700 mb-4">
+            오른쪽 끝(<code class="font-mono-code">0</code>번 자리)부터 최하위 비트(<code class="font-mono-code">lsb = mask &amp; -mask</code>)를 하나씩 꺼내고 제거하면서 아래 빈칸에 십진수 정수를 입력하세요.
+          </p>
+
+          <div class="overflow-x-auto border-2 border-slate-900 rounded-xl mb-4">
+            <table class="w-full text-center border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b-2 border-slate-900 text-slate-900 text-sm sm:text-base">
+                  <th class="py-3 px-3 font-extrabold">반복 횟수</th>
+                  <th class="py-3 px-3 font-extrabold">현재 mask</th>
+                  <th class="py-3 px-3 font-extrabold">lsb = mask &amp; -mask (십진수)</th>
+                  <th class="py-3 px-3 font-extrabold">추출된 비트 위치 (0-based)</th>
+                  <th class="py-3 px-3 font-extrabold">제거 후 mask (mask - lsb)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-300 text-base font-mono-code">
+                <tr>
+                  <td class="py-3 px-3 font-bold font-sans">1회</td>
+                  <td class="py-3 px-3 font-bold">19 (10011₂)</td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r1_lsb" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r1_pos" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r1_rem" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-3 font-bold font-sans">2회</td>
+                  <td class="py-3 px-3 font-bold">18 (10010₂)</td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r2_lsb" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r2_pos" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r2_rem" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-3 font-bold font-sans">3회</td>
+                  <td class="py-3 px-3 font-bold">16 (10000₂)</td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r3_lsb" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r3_pos" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                  <td class="py-3 px-3">
+                    <input id="ex1_r3_rem" type="number" placeholder="?" class="w-24 text-center py-1.5 px-2 border-2 border-slate-400 rounded-lg font-bold" />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 no-print">
+            <button type="button" onclick="checkExample1()" class="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base cursor-pointer">
+              정답 확인
+            </button>
+            <button type="button" onclick="fillExample1()" class="px-4 py-2.5 rounded-lg border-2 border-slate-400 bg-white hover:bg-slate-100 text-slate-800 font-bold text-base cursor-pointer">
+              정답 채우기
+            </button>
+            <button type="button" onclick="resetExample1()" class="px-4 py-2.5 rounded-lg border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-base cursor-pointer">
+              초기화
+            </button>
+            <div id="ex1Feedback" class="text-base font-extrabold"></div>
+          </div>
+        </div>
+
+        <!-- 1-2. 코딩 문제 & 미니 실행기 -->
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-5 mb-6">
+          <h4 class="text-lg font-extrabold text-slate-900 mb-2">[2단계] 연계 코딩 문제 &amp; 실시간 테스트</h4>
+          <p class="text-base text-slate-800 mb-4">
+            임의의 양의 정수 <code class="font-mono-code font-bold">mask</code>가 주어질 때, 켜진 비트의 위치(<code class="font-mono-code">0</code>-based)를 오름차순으로 공백 구분 출력하고 다음 줄에 총 개수를 출력하세요.
+          </p>
+          <p class="text-sm sm:text-base leading-relaxed mb-4"><strong>입력:</strong> 한 줄에 정수 mask (1 ≤ mask ≤ 4294967295 = 2³²−1).<br /><strong>출력:</strong> 첫 줄에 비트 위치, 둘째 줄에 개수.<br /><strong>입력 예:</strong> 19 &nbsp; <strong>출력 예:</strong> <code>0 1 4</code> (첫 줄), <code>3</code> (둘째 줄).
+          </p>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 bg-white border border-slate-300 rounded-lg p-4 no-print">
+            <label for="ex1RunMask" class="font-bold text-base text-slate-900">테스트 입력 mask:</label>
+            <input id="ex1RunMask" type="number" min="1" max="4294967295" step="1" value="19" class="w-36 px-3 py-1.5 border-2 border-slate-900 rounded-lg font-mono-code font-bold text-base" />
+            <button type="button" onclick="runExample1Mini()" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-base cursor-pointer">
+              실행 결과 보기
+            </button>
+            <div id="ex1RunOut" class="whitespace-pre-line font-mono-code text-base font-bold text-blue-900 bg-blue-50 px-3 py-1.5 rounded border border-blue-200">
+              출력:
+0 1 4
+3
+            </div>
+          </div>
+        </div>
+
+        <!-- 1-3. 3개 언어 정답 코드 -->
+        <div class="solution-block">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2" role="tablist">
+              <button type="button" onclick="switchLangTab('ex1', 'c')" id="tab_ex1_c" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-900 text-white cursor-pointer">C 정답</button>
+              <button type="button" onclick="switchLangTab('ex1', 'cpp')" id="tab_ex1_cpp" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-200 text-slate-800 hover:bg-slate-300 cursor-pointer">C++ 정답</button>
+              <button type="button" onclick="switchLangTab('ex1', 'py')" id="tab_ex1_py" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-200 text-slate-800 hover:bg-slate-300 cursor-pointer">Python 정답</button>
+            </div>
+            <button type="button" onclick="copyCurrentCode('ex1', this)" class="px-4 py-2 rounded-lg border-2 border-slate-900 bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm cursor-pointer">
+              코드 복사
+            </button>
+          </div>
+
+          <pre id="code_ex1_c" class="bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>#include &lt;stdio.h&gt;
+
+int bit_pos_0based(unsigned long long lsb) {
+    int pos = 0;
+    while ((lsb &gt;&gt;= 1) &gt; 0) {
+        pos++;
+    }
+    return pos;
+}
+
+int main(void) {
+    unsigned long long mask;
+    if (scanf("%llu", &amp;mask) != 1) {
+        return 0;
+    }
+
+    int positions[64];
+    int count = 0;
+
+    while (mask &gt; 0) {
+        unsigned long long lsb = mask &amp; -mask;
+        positions[count++] = bit_pos_0based(lsb);
+        mask -= lsb;
+    }
+
+    for (int i = 0; i &lt; count; i++) {
+        if (i &gt; 0) printf(" ");
+        printf("%d", positions[i]);
+    }
+    printf("\n%d\n", count);
+
+    return 0;
+}</code></pre>
+
+          <pre id="code_ex1_cpp" class="hidden bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    unsigned long long mask;
+    if (!(cin &gt;&gt; mask)) return 0;
+
+    vector&lt;int&gt; positions;
+    while (mask &gt; 0) {
+        unsigned long long lsb = mask &amp; -mask;
+        int pos = __builtin_ctzll(lsb);
+        positions.push_back(pos);
+        mask -= lsb;
+    }
+
+    for (size_t i = 0; i &lt; positions.size(); ++i) {
+        if (i &gt; 0) cout &lt;&lt; " ";
+        cout &lt;&lt; positions[i];
+    }
+    cout &lt;&lt; "\n" &lt;&lt; positions.size() &lt;&lt; "\n";
+
+    return 0;
+}</code></pre>
+
+          <pre id="code_ex1_py" class="hidden bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>mask = int(input())
+
+positions = []
+while mask &gt; 0:
+    lsb = mask &amp; -mask
+    pos = lsb.bit_length() - 1
+    positions.append(str(pos))
+    mask -= lsb
+
+print(" ".join(positions))
+print(len(positions))</code></pre>
+        </div>
+      </article>
+
+      <!-- ==================== 예제 2 ==================== -->
+      <article class="bg-white border-2 border-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-4 mb-6">
+          <div>
+            <span class="inline-block bg-indigo-700 text-white text-sm font-extrabold px-3 py-1 rounded-md">예제 2</span>
+            <h3 class="text-xl sm:text-2xl font-black text-slate-950 mt-2">
+              켜진 비트에 해당하는 원소 값 누적 합 구하기
+            </h3>
+          </div>
+          <span class="font-mono-code text-sm font-bold bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-lg">
+            N = 5, val = [12, 7, 25, 10, 30], mask = 21 (10101₂)
+          </span>
+        </div>
+
+        <!-- 2-1. 손풀이 영역 -->
+        <div class="mb-8">
+          <h4 class="text-lg font-extrabold text-slate-900 mb-2">
+            [1단계] 손풀이 추적 빈칸 채우기
+          </h4>
+          <p class="text-base text-slate-700 mb-4">
+            배열 <code class="font-mono-code font-bold">val = [12, 7, 25, 10, 30]</code> (<code class="font-mono-code">0</code>번~<code class="font-mono-code">4</code>번)과 마스크 <code class="font-mono-code font-bold">mask = 21 (10101₂)</code>이 주어졌을 때, 추출되는 비트 인덱스와 해당 원소 값, 누적 합계를 입력하세요.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 border-2 border-slate-900 rounded-xl p-5 mb-4">
+            <div>
+              <label for="ex2_indices" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                선택된 비트 인덱스 (오름차순, 쉼표 구분)
+              </label>
+              <input id="ex2_indices" type="text" placeholder="예: 0, 1, 2" class="w-full px-3 py-2 border-2 border-slate-400 rounded-lg font-mono-code font-bold text-base bg-white" />
+            </div>
+            <div>
+              <label for="ex2_values" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                선택된 val[pos] 값 (인덱스 순서, 쉼표 구분)
+              </label>
+              <input id="ex2_values" type="text" placeholder="예: 12, 7, 25" class="w-full px-3 py-2 border-2 border-slate-400 rounded-lg font-mono-code font-bold text-base bg-white" />
+            </div>
+            <div>
+              <label for="ex2_total" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                최종 누적 합계 (Total)
+              </label>
+              <input id="ex2_total" type="number" placeholder="?" class="w-full px-3 py-2 border-2 border-slate-400 rounded-lg font-mono-code font-bold text-base bg-white" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 no-print">
+            <button type="button" onclick="checkExample2()" class="px-5 py-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-base cursor-pointer">
+              정답 확인
+            </button>
+            <button type="button" onclick="fillExample2()" class="px-4 py-2.5 rounded-lg border-2 border-slate-400 bg-white hover:bg-slate-100 text-slate-800 font-bold text-base cursor-pointer">
+              정답 채우기
+            </button>
+            <button type="button" onclick="resetExample2()" class="px-4 py-2.5 rounded-lg border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-base cursor-pointer">
+              초기화
+            </button>
+            <div id="ex2Feedback" class="text-base font-extrabold"></div>
+          </div>
+        </div>
+
+        <!-- 2-2. 코딩 문제 & 미니 실행기 -->
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-5 mb-6">
+          <h4 class="text-lg font-extrabold text-slate-900 mb-2">[2단계] 연계 코딩 문제 &amp; 실시간 테스트</h4>
+          <p class="text-base text-slate-800 mb-4">
+            원소 개수 <code class="font-mono-code font-bold">N</code>, 배열 <code class="font-mono-code font-bold">val[0..N-1]</code>, 상태 <code class="font-mono-code font-bold">mask</code>가 주어질 때 <code class="font-mono-code">mask</code>에서 <code class="font-mono-code">1</code>로 켜진 위치의 <code class="font-mono-code">val[pos]</code> 합을 구하세요.
+          </p>
+          <p class="text-sm sm:text-base leading-relaxed mb-4"><strong>입력:</strong> 첫 줄 N (1 ≤ N ≤ 32), 둘째 줄 N개의 정수 val[i] (−10⁹ ≤ val[i] ≤ 10⁹), 셋째 줄 mask (0 ≤ mask ≤ 2³²−1). N 이상인 비트 위치는 배열에 대응하는 원소가 없으므로 무시합니다. 미니 실행기의 N은 입력한 배열 길이입니다.<br /><strong>출력:</strong> 선택된 원소의 합 (없으면 0).<br /><strong>입력 예:</strong> 5 / 12 7 25 10 30 / 21 (각각 한 줄) &nbsp; <strong>출력 예:</strong> 67.
+          </p>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center bg-white border border-slate-300 rounded-lg p-4 no-print">
+            <div class="lg:col-span-5">
+              <label for="ex2RunArr" class="block text-xs font-extrabold text-slate-600 mb-1">배열 val (공백 구분)</label>
+              <input id="ex2RunArr" type="text" value="12 7 25 10 30" class="w-full px-3 py-1.5 border-2 border-slate-900 rounded-lg font-mono-code font-bold text-base" />
+            </div>
+            <div class="lg:col-span-3">
+              <label for="ex2RunMask" class="block text-xs font-extrabold text-slate-600 mb-1">상태 mask</label>
+              <input id="ex2RunMask" type="number" min="0" max="4294967295" step="1" value="21" class="w-full px-3 py-1.5 border-2 border-slate-900 rounded-lg font-mono-code font-bold text-base" />
+            </div>
+            <div class="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-2">
+              <button type="button" onclick="runExample2Mini()" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-base cursor-pointer">
+                실행 결과 보기
+              </button>
+              <div id="ex2RunOut" class="font-mono-code text-sm font-bold text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded border border-indigo-200">
+                출력: 67 (인덱스 0, 2, 4)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-3. 3개 언어 정답 코드 -->
+        <div class="solution-block">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2" role="tablist">
+              <button type="button" onclick="switchLangTab('ex2', 'c')" id="tab_ex2_c" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-900 text-white cursor-pointer">C 정답</button>
+              <button type="button" onclick="switchLangTab('ex2', 'cpp')" id="tab_ex2_cpp" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-200 text-slate-800 hover:bg-slate-300 cursor-pointer">C++ 정답</button>
+              <button type="button" onclick="switchLangTab('ex2', 'py')" id="tab_ex2_py" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-200 text-slate-800 hover:bg-slate-300 cursor-pointer">Python 정답</button>
+            </div>
+            <button type="button" onclick="copyCurrentCode('ex2', this)" class="px-4 py-2 rounded-lg border-2 border-slate-900 bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm cursor-pointer">
+              코드 복사
+            </button>
+          </div>
+
+          <pre id="code_ex2_c" class="bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>#include &lt;stdio.h&gt;
+
+int bit_pos_0based(unsigned long long lsb) {
+    int pos = 0;
+    while ((lsb &gt;&gt;= 1) &gt; 0) {
+        pos++;
+    }
+    return pos;
+}
+
+int main(void) {
+    int n;
+    if (scanf("%d", &amp;n) != 1) {
+        return 0;
+    }
+
+    if (n &lt; 1 || n &gt; 32) return 0;
+    long long val[32];
+    for (int i = 0; i &lt; n; i++) {
+        if (scanf("%lld", &amp;val[i]) != 1) return 0;
+    }
+
+    unsigned long long mask;
+    if (scanf("%llu", &amp;mask) != 1) return 0;
+
+    long long total = 0;
+    while (mask &gt; 0) {
+        unsigned long long lsb = mask &amp; -mask;
+        int pos = bit_pos_0based(lsb);
+        if (pos &lt; n) {
+            total += val[pos];
+        }
+        mask -= lsb;
+    }
+
+    printf("%lld\n", total);
+    return 0;
+}</code></pre>
+
+          <pre id="code_ex2_cpp" class="hidden bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    if (!(cin &gt;&gt; n)) return 0;
+
+    if (n &lt; 1 || n &gt; 32) return 0;
+    vector&lt;long long&gt; val(n);
+    for (int i = 0; i &lt; n; ++i) {
+        if (!(cin &gt;&gt; val[i])) return 0;
+    }
+
+    unsigned long long mask;
+    if (!(cin &gt;&gt; mask)) return 0;
+
+    long long total = 0;
+    while (mask &gt; 0) {
+        unsigned long long lsb = mask &amp; -mask;
+        int pos = __builtin_ctzll(lsb);
+        if (pos &lt; n) {
+            total += val[pos];
+        }
+        mask -= lsb;
+    }
+
+    cout &lt;&lt; total &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+
+          <pre id="code_ex2_py" class="hidden bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>n = int(input())
+val = list(map(int, input().split()))
+mask = int(input())
+
+total = 0
+while mask &gt; 0:
+    lsb = mask &amp; -mask
+    pos = lsb.bit_length() - 1
+    if pos &lt; n:
+        total += val[pos]
+    mask -= lsb
+
+print(total)</code></pre>
+        </div>
+      </article>
+
+      <!-- ==================== 예제 3 ==================== -->
+      <article class="bg-white border-2 border-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-4 mb-6">
+          <div>
+            <span class="inline-block bg-emerald-700 text-white text-sm font-extrabold px-3 py-1 rounded-md">예제 3</span>
+            <h3 class="text-xl sm:text-2xl font-black text-slate-950 mt-2">
+              두 집합의 차집합(A에는 있고 B에는 없는 원소) 순회하기
+            </h3>
+          </div>
+          <span class="font-mono-code text-sm font-bold bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-lg">
+            A = 26 (11010₂), B = 18 (10010₂)
+          </span>
+        </div>
+
+        <!-- 3-1. 손풀이 영역 -->
+        <div class="mb-8">
+          <h4 class="text-lg font-extrabold text-slate-900 mb-2">
+            [1단계] 손풀이 추적 빈칸 채우기
+          </h4>
+          <p class="text-base text-slate-700 mb-4">
+            <code class="font-mono-code font-bold">A = 26 (11010₂)</code>, <code class="font-mono-code font-bold">B = 18 (10010₂)</code>일 때 차집합 마스크 <code class="font-mono-code font-bold">diff = A &amp; ~B</code>의 5비트 이진수 표현, 추출되는 원소 위치(<code class="font-mono-code">0</code>-based), 총 개수를 입력하세요.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 border-2 border-slate-900 rounded-xl p-5 mb-4">
+            <div>
+              <label for="ex3_bin" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                A &amp; ~B 의 5비트 이진수 표현
+              </label>
+              <input id="ex3_bin" type="text" placeholder="예: 00101" class="w-full px-3 py-2 border-2 border-slate-400 rounded-lg font-mono-code font-bold text-base bg-white" />
+            </div>
+            <div>
+              <label for="ex3_idx" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                추출된 원소 인덱스 (0-based)
+              </label>
+              <input id="ex3_idx" type="number" placeholder="?" class="w-full px-3 py-2 border-2 border-slate-400 rounded-lg font-mono-code font-bold text-base bg-white" />
+            </div>
+            <div>
+              <label for="ex3_cnt" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                차집합 원소 총 개수
+              </label>
+              <input id="ex3_cnt" type="number" placeholder="?" class="w-full px-3 py-2 border-2 border-slate-400 rounded-lg font-mono-code font-bold text-base bg-white" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 no-print">
+            <button type="button" onclick="checkExample3()" class="px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-base cursor-pointer">
+              정답 확인
+            </button>
+            <button type="button" onclick="fillExample3()" class="px-4 py-2.5 rounded-lg border-2 border-slate-400 bg-white hover:bg-slate-100 text-slate-800 font-bold text-base cursor-pointer">
+              정답 채우기
+            </button>
+            <button type="button" onclick="resetExample3()" class="px-4 py-2.5 rounded-lg border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-base cursor-pointer">
+              초기화
+            </button>
+            <div id="ex3Feedback" class="text-base font-extrabold"></div>
+          </div>
+        </div>
+
+        <!-- 3-2. 코딩 문제 & 미니 실행기 -->
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-5 mb-6">
+          <h4 class="text-lg font-extrabold text-slate-900 mb-2">[2단계] 연계 코딩 문제 &amp; 실시간 테스트</h4>
+          <p class="text-base text-slate-800 mb-4">
+            두 정수 <code class="font-mono-code font-bold">A</code>와 <code class="font-mono-code font-bold">B</code>가 주어질 때, <code class="font-mono-code">A</code>에는 켜져 있고 <code class="font-mono-code">B</code>에는 꺼져 있는 비트 위치를 오름차순(<code class="font-mono-code">0</code>-based)으로 출력하고, 없으면 <code class="font-mono-code">-1</code>을 출력하세요.
+          </p>
+          <p class="text-sm sm:text-base leading-relaxed mb-4"><strong>입력:</strong> 한 줄에 A, B (각각 0 ≤ A, B ≤ 2³²−1).<br /><strong>출력:</strong> 비트 위치를 공백으로 구분한 한 줄 또는 −1.<br /><strong>입력 예:</strong> 26 18 &nbsp; <strong>출력 예:</strong> 3.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 bg-white border border-slate-300 rounded-lg p-4 no-print">
+            <label for="ex3RunA" class="font-bold text-base text-slate-900">A:</label>
+            <input id="ex3RunA" type="number" min="0" max="4294967295" step="1" value="26" class="w-28 px-3 py-1.5 border-2 border-slate-900 rounded-lg font-mono-code font-bold text-base" />
+            <label for="ex3RunB" class="font-bold text-base text-slate-900">B:</label>
+            <input id="ex3RunB" type="number" min="0" max="4294967295" step="1" value="18" class="w-28 px-3 py-1.5 border-2 border-slate-900 rounded-lg font-mono-code font-bold text-base" />
+            <button type="button" onclick="runExample3Mini()" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-base cursor-pointer">
+              실행 결과 보기
+            </button>
+            <div id="ex3RunOut" class="font-mono-code text-base font-bold text-emerald-900 bg-emerald-50 px-3 py-1.5 rounded border border-emerald-200">
+              출력: 3 (diff = 8 = 1000₂)
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-3. 3개 언어 정답 코드 -->
+        <div class="solution-block">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2" role="tablist">
+              <button type="button" onclick="switchLangTab('ex3', 'c')" id="tab_ex3_c" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-900 text-white cursor-pointer">C 정답</button>
+              <button type="button" onclick="switchLangTab('ex3', 'cpp')" id="tab_ex3_cpp" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-200 text-slate-800 hover:bg-slate-300 cursor-pointer">C++ 정답</button>
+              <button type="button" onclick="switchLangTab('ex3', 'py')" id="tab_ex3_py" class="px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-200 text-slate-800 hover:bg-slate-300 cursor-pointer">Python 정답</button>
+            </div>
+            <button type="button" onclick="copyCurrentCode('ex3', this)" class="px-4 py-2 rounded-lg border-2 border-slate-900 bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm cursor-pointer">
+              코드 복사
+            </button>
+          </div>
+
+          <pre id="code_ex3_c" class="bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>#include &lt;stdio.h&gt;
+
+int bit_pos_0based(unsigned long long lsb) {
+    int pos = 0;
+    while ((lsb &gt;&gt;= 1) &gt; 0) {
+        pos++;
+    }
+    return pos;
+}
+
+int main(void) {
+    unsigned long long a, b;
+    if (scanf("%llu %llu", &amp;a, &amp;b) != 2) {
+        return 0;
+    }
+
+    unsigned long long diff = a &amp; ~b;
+    if (diff == 0) {
+        printf("-1\n");
+        return 0;
+    }
+
+    int first = 1;
+    while (diff &gt; 0) {
+        unsigned long long lsb = diff &amp; -diff;
+        int pos = bit_pos_0based(lsb);
+        if (!first) printf(" ");
+        printf("%d", pos);
+        first = 0;
+        diff -= lsb;
+    }
+    printf("\n");
+
+    return 0;
+}</code></pre>
+
+          <pre id="code_ex3_cpp" class="hidden bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    unsigned long long a, b;
+    if (!(cin &gt;&gt; a &gt;&gt; b)) return 0;
+
+    unsigned long long diff = a &amp; ~b;
+    if (diff == 0) {
+        cout &lt;&lt; -1 &lt;&lt; "\n";
+        return 0;
+    }
+
+    vector&lt;int&gt; res;
+    while (diff &gt; 0) {
+        unsigned long long lsb = diff &amp; -diff;
+        res.push_back(__builtin_ctzll(lsb));
+        diff -= lsb;
+    }
+
+    for (size_t i = 0; i &lt; res.size(); ++i) {
+        if (i &gt; 0) cout &lt;&lt; " ";
+        cout &lt;&lt; res[i];
+    }
+    cout &lt;&lt; "\n";
+
+    return 0;
+}</code></pre>
+
+          <pre id="code_ex3_py" class="hidden bg-slate-950 text-slate-100 p-5 rounded-xl overflow-x-auto text-sm sm:text-base font-mono-code leading-relaxed"><code>a, b = map(int, input().split())
+diff = a &amp; ~b
+
+if diff == 0:
+    print(-1)
+else:
+    res = []
+    while diff &gt; 0:
+        lsb = diff &amp; -diff
+        res.append(str(lsb.bit_length() - 1))
+        diff -= lsb
+    print(" ".join(res))</code></pre>
+        </div>
+      </article>
+    </section>
+
+    <!-- 하단 푸터 -->
+    <footer class="border-t-2 border-slate-900 pt-6 pb-10 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-3 text-sm font-bold text-slate-600">
+      <div>SCM | 알고리즘·이산수학·자료구조 융합 커리큘럼 워크시트</div>
+      <div class="font-mono-code text-slate-900">Ph.D KIM | iioii</div>
+    </footer>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. 실시간 LSB 시뮬레이터 로직
+    // ==========================================
+    let simCurrentX = 26;
+    let simStepCount = 0;
+
+    function to10BitArray(val) {
+      const masked = val & 0x3FF; // 하위 10비트
+      const bits = [];
+      for (let i = 9; i >= 0; i--) {
+        bits.push((masked >> i) & 1);
+      }
+      return bits;
+    }
+
+    function toTrimmedBinary(val) {
+      if (val === 0) return '0';
+      return (val >>> 0).toString(2);
+    }
+
+    function renderSimRows(xVal, highlightIndex) {
+      const xBits = to10BitArray(xVal);
+      const negXVal = (-xVal) & 0x3FF;
+      const negBits = to10BitArray(negXVal);
+      const lsbVal = xVal > 0 ? (xVal & -xVal) : 0;
+      const lsbBits = to10BitArray(lsbVal);
+
+      const rowX = document.getElementById('rowCurrentX');
+      const rowNeg = document.getElementById('rowTwosComp');
+      const rowLsb = document.getElementById('rowLsb');
+
+      rowX.innerHTML = `<div class="col-span-2 text-left font-bold text-slate-900 text-sm sm:text-base">현재 x = <span class="font-mono-code text-blue-700">${xVal}</span></div>`;
+      rowNeg.innerHTML = `<div class="col-span-2 text-left font-bold text-slate-700 text-sm sm:text-base">-x (하위 10비트)</div>`;
+      rowLsb.innerHTML = `<div class="col-span-2 text-left font-bold text-amber-900 text-sm sm:text-base">lsb = x &amp; -x = <span class="font-mono-code">${lsbVal}</span></div>`;
+
+      for (let col = 0; col < 10; col++) {
+        const bitIdx = 9 - col;
+        const isHighlighted = (bitIdx === highlightIndex && xVal > 0);
+
+        const xClass = isHighlighted
+          ? 'lsb-highlight font-black'
+          : (xBits[col] === 1 ? 'bg-blue-600 text-white border-blue-800 font-bold' : 'bg-white text-slate-400 border-slate-300');
+
+        const negClass = isHighlighted
+          ? 'lsb-highlight font-black'
+          : (negBits[col] === 1 ? 'bg-slate-700 text-white border-slate-900 font-bold' : 'bg-slate-100 text-slate-400 border-slate-300');
+
+        const lsbClass = isHighlighted
+          ? 'lsb-highlight font-black'
+          : 'bg-slate-50 text-slate-300 border-slate-200';
+
+        rowX.innerHTML += `<div class="bit-box py-2 rounded-lg border-2 font-mono-code text-base ${xClass}">${xBits[col]}</div>`;
+        rowNeg.innerHTML += `<div class="bit-box py-2 rounded-lg border-2 font-mono-code text-base ${negClass}">${negBits[col]}</div>`;
+        rowLsb.innerHTML += `<div class="bit-box py-2 rounded-lg border-2 font-mono-code text-base ${lsbClass}">${lsbBits[col]}</div>`;
+      }
+    }
+
+    function loadSimPreset(val) {
+      document.getElementById('simInput').value = val;
+      initSimulator();
+    }
+
+    function initSimulator() {
+      const inputEl = document.getElementById('simInput');
+      const parsed = readDecimalInteger(inputEl.value);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 1023) {
+        document.getElementById('simStatusMsg').textContent = '1~1023 범위의 정수를 입력하세요. 기존 기록은 유지됩니다.';
+        return;
+      }
+      inputEl.value = parsed;
+
+      simCurrentX = parsed;
+      simStepCount = 0;
+
+      const lsb = simCurrentX & -simCurrentX;
+      const idx = Math.log2(lsb);
+      renderSimRows(simCurrentX, idx);
+
+      document.getElementById('simLogBody').innerHTML = `
+        <tr class="text-slate-500">
+          <td colspan="5" class="py-3 px-4 text-center font-sans">
+            초기값 x = ${simCurrentX} (${toTrimmedBinary(simCurrentX)}₂) 준비 완료. [다음 단계 추출] 버튼을 눌러 진행하세요.
+          </td>
+        </tr>
+      `;
+      document.getElementById('simStatusMsg').textContent = `다음 추출 대상: 인덱스 ${idx} (값 ${lsb})`;
+      const stepBtn = document.getElementById('simStepBtn');
+      stepBtn.disabled = false;
+      stepBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+
+    function stepSimulator() {
+      if (simCurrentX <= 0) return;
+
+      const logBody = document.getElementById('simLogBody');
+      if (simStepCount === 0) {
+        logBody.innerHTML = '';
+      }
+
+      simStepCount++;
+      const prevX = simCurrentX;
+      const lsb = prevX & -prevX;
+      const idx = Math.round(Math.log2(lsb));
+      const nextX = prevX - lsb;
+
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-blue-50';
+      tr.innerHTML = `
+        <td class="py-2.5 px-4 font-bold font-sans text-slate-900">${simStepCount}단계</td>
+        <td class="py-2.5 px-4">${prevX} (${toTrimmedBinary(prevX)}₂)</td>
+        <td class="py-2.5 px-4 font-bold text-amber-800">${lsb} (${toTrimmedBinary(lsb)}₂)</td>
+        <td class="py-2.5 px-4 font-bold text-blue-800">${idx}번 비트</td>
+        <td class="py-2.5 px-4 font-bold text-slate-900">${nextX} (${toTrimmedBinary(nextX)}₂)</td>
+      `;
+      logBody.appendChild(tr);
+
+      simCurrentX = nextX;
+      if (simCurrentX > 0) {
+        const nextLsb = simCurrentX & -simCurrentX;
+        const nextIdx = Math.round(Math.log2(nextLsb));
+        renderSimRows(simCurrentX, nextIdx);
+        document.getElementById('simStatusMsg').textContent = `추출 완료! 다음 추출 대상: 인덱스 ${nextIdx} (값 ${nextLsb})`;
+      } else {
+        renderSimRows(0, -1);
+        document.getElementById('simStatusMsg').textContent = `모든 켜진 비트 추출 완료 (총 ${simStepCount}회 반복 후 x = 0 종료)`;
+        const stepBtn = document.getElementById('simStepBtn');
+        stepBtn.disabled = true;
+        stepBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    // ==========================================
+    // 2. 손풀이 정답 확인 / 채우기 / 초기화
+    // ==========================================
+    // Accept decimal integers only; do not truncate fractional answers.
+    function readDecimalInteger(str) {
+      const token = String(str).trim();
+      if (!/^[+-]?\d+$/.test(token)) return NaN;
+      const n = Number(token);
+      return Number.isSafeInteger(n) ? n : NaN;
+    }
+    const MASK_MAX = 0xFFFFFFFF;
+    function isMask(n, min = 0) {
+      return Number.isInteger(n) && n >= min && n <= MASK_MAX;
+    }
+    function lowbit32(n) {
+      // JS bitwise results are signed int32; convert the result back to uint32.
+      return (n & -n) >>> 0;
+    }
+
+    function markField(el, isCorrect) {
+      el.classList.remove('border-slate-400', 'border-emerald-600', 'bg-emerald-50', 'border-rose-600', 'bg-rose-50');
+      if (isCorrect) {
+        el.classList.add('border-emerald-600', 'bg-emerald-50');
+      } else {
+        el.classList.add('border-rose-600', 'bg-rose-50');
+      }
+    }
+
+    function clearFieldStyles(ids) {
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('border-emerald-600', 'bg-emerald-50', 'border-rose-600', 'bg-rose-50');
+        el.classList.add('border-slate-400');
+      });
+    }
+
+    // 예제 1
+    const ex1Answers = {
+      ex1_r1_lsb: 1, ex1_r1_pos: 0, ex1_r1_rem: 18,
+      ex1_r2_lsb: 2, ex1_r2_pos: 1, ex1_r2_rem: 16,
+      ex1_r3_lsb: 16, ex1_r3_pos: 4, ex1_r3_rem: 0
+    };
+
+    function checkExample1() {
+      let correctCount = 0;
+      const keys = Object.keys(ex1Answers);
+      keys.forEach(id => {
+        const el = document.getElementById(id);
+        const ok = readDecimalInteger(el.value) === ex1Answers[id];
+        markField(el, ok);
+        if (ok) correctCount++;
+      });
+      const fb = document.getElementById('ex1Feedback');
+      if (correctCount === keys.length) {
+        fb.textContent = '정답입니다! (위치: 0, 1, 4 / 총 3개)';
+        fb.className = 'text-base font-extrabold text-emerald-700';
+      } else {
+        fb.textContent = `${keys.length}칸 중 ${correctCount}칸 정답입니다. 빨간색 칸을 다시 계산해 보세요.`;
+        fb.className = 'text-base font-extrabold text-rose-700';
+      }
+    }
+
+    function fillExample1() {
+      Object.keys(ex1Answers).forEach(id => {
+        const el = document.getElementById(id);
+        el.value = ex1Answers[id];
+        markField(el, true);
+      });
+      const fb = document.getElementById('ex1Feedback');
+      fb.textContent = '모범 답안이 채워졌습니다.';
+      fb.className = 'text-base font-extrabold text-blue-700';
+    }
+
+    function resetExample1() {
+      clearFieldStyles(Object.keys(ex1Answers));
+      document.getElementById('ex1Feedback').textContent = '';
+    }
+
+    // 예제 2
+    function normalizeNumList(str) {
+      return str
+        .split(/[\s,]+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0)
+        .map(readDecimalInteger);
+    }
+
+    function checkExample2() {
+      const idxEl = document.getElementById('ex2_indices');
+      const valEl = document.getElementById('ex2_values');
+      const totEl = document.getElementById('ex2_total');
+
+      const idxArr = normalizeNumList(idxEl.value);
+      const valArr = normalizeNumList(valEl.value);
+      const totVal = readDecimalInteger(totEl.value);
+
+      const okIdx = JSON.stringify(idxArr) === JSON.stringify([0, 2, 4]);
+      const okVal = JSON.stringify(valArr) === JSON.stringify([12, 25, 30]);
+      const okTot = totVal === 67;
+
+      markField(idxEl, okIdx);
+      markField(valEl, okVal);
+      markField(totEl, okTot);
+
+      const fb = document.getElementById('ex2Feedback');
+      if (okIdx && okVal && okTot) {
+        fb.textContent = '정답입니다! (12 + 25 + 30 = 67)';
+        fb.className = 'text-base font-extrabold text-emerald-700';
+      } else {
+        fb.textContent = '일부 항목이 다릅니다. 21 = 10101₂의 켜진 비트를 다시 확인해 보세요.';
+        fb.className = 'text-base font-extrabold text-rose-700';
+      }
+    }
+
+    function fillExample2() {
+      const idxEl = document.getElementById('ex2_indices');
+      const valEl = document.getElementById('ex2_values');
+      const totEl = document.getElementById('ex2_total');
+      idxEl.value = '0, 2, 4';
+      valEl.value = '12, 25, 30';
+      totEl.value = 67;
+      markField(idxEl, true);
+      markField(valEl, true);
+      markField(totEl, true);
+      const fb = document.getElementById('ex2Feedback');
+      fb.textContent = '모범 답안이 채워졌습니다.';
+      fb.className = 'text-base font-extrabold text-blue-700';
+    }
+
+    function resetExample2() {
+      clearFieldStyles(['ex2_indices', 'ex2_values', 'ex2_total']);
+      document.getElementById('ex2Feedback').textContent = '';
+    }
+
+    // 예제 3
+    function checkExample3() {
+      const binEl = document.getElementById('ex3_bin');
+      const idxEl = document.getElementById('ex3_idx');
+      const cntEl = document.getElementById('ex3_cnt');
+
+      const okBin = binEl.value.trim() === '01000';
+      const okIdx = readDecimalInteger(idxEl.value) === 3;
+      const okCnt = readDecimalInteger(cntEl.value) === 1;
+
+      markField(binEl, okBin);
+      markField(idxEl, okIdx);
+      markField(cntEl, okCnt);
+
+      const fb = document.getElementById('ex3Feedback');
+      if (okBin && okIdx && okCnt) {
+        fb.textContent = '정답입니다! (A & ~B = 01000₂ = 8, 인덱스 3, 총 1개)';
+        fb.className = 'text-base font-extrabold text-emerald-700';
+      } else {
+        fb.textContent = '일부 항목이 다릅니다. 26(11010₂)에서 18(10010₂)과 겹치는 비트를 제외해 보세요.';
+        fb.className = 'text-base font-extrabold text-rose-700';
+      }
+    }
+
+    function fillExample3() {
+      const binEl = document.getElementById('ex3_bin');
+      const idxEl = document.getElementById('ex3_idx');
+      const cntEl = document.getElementById('ex3_cnt');
+      binEl.value = '01000';
+      idxEl.value = 3;
+      cntEl.value = 1;
+      markField(binEl, true);
+      markField(idxEl, true);
+      markField(cntEl, true);
+      const fb = document.getElementById('ex3Feedback');
+      fb.textContent = '모범 답안이 채워졌습니다.';
+      fb.className = 'text-base font-extrabold text-blue-700';
+    }
+
+    function resetExample3() {
+      clearFieldStyles(['ex3_bin', 'ex3_idx', 'ex3_cnt']);
+      document.getElementById('ex3Feedback').textContent = '';
+    }
+
+    // ==========================================
+    // 3. 각 예제 미니 실행기 로직
+    // ==========================================
+    function runExample1Mini() {
+      const mask = readDecimalInteger(document.getElementById('ex1RunMask').value);
+      const outEl = document.getElementById('ex1RunOut');
+      if (!isMask(mask, 1)) {
+        outEl.textContent = '1~4294967295 범위의 정수를 입력하세요.';
+        return;
+      }
+      const positions = [];
+      let temp = mask >>> 0;
+      while (temp > 0) {
+        const lsb = lowbit32(temp);
+        const pos = Math.round(Math.log2(lsb));
+        positions.push(pos);
+        temp -= lsb;
+      }
+      outEl.textContent = `출력:\n${positions.join(' ')}\n${positions.length}`;
+    }
+
+    function runExample2Mini() {
+      const arr = normalizeNumList(document.getElementById('ex2RunArr').value);
+      const mask = readDecimalInteger(document.getElementById('ex2RunMask').value);
+      const outEl = document.getElementById('ex2RunOut');
+      if (arr.length < 1 || arr.length > 32 || arr.some(v => !Number.isSafeInteger(v) || Math.abs(v) > 1e9) || !isMask(mask)) {
+        outEl.textContent = '배열은 1~32개의 정수(±10⁹ 이내), mask는 0~4294967295를 입력하세요.';
+        return;
+      }
+      let total = 0;
+      const picked = [];
+      let temp = mask >>> 0;
+      while (temp > 0) {
+        const lsb = lowbit32(temp);
+        const pos = Math.round(Math.log2(lsb));
+        if (pos < arr.length) {
+          total += arr[pos];
+          picked.push(pos);
+        }
+        temp -= lsb;
+      }
+      outEl.textContent = `출력: ${total} (인덱스 ${picked.length > 0 ? picked.join(', ') : '없음'})`;
+    }
+
+    function runExample3Mini() {
+      const a = readDecimalInteger(document.getElementById('ex3RunA').value);
+      const b = readDecimalInteger(document.getElementById('ex3RunB').value);
+      const outEl = document.getElementById('ex3RunOut');
+      if (!isMask(a) || !isMask(b)) {
+        outEl.textContent = 'A와 B는 0~4294967295 범위의 정수를 입력하세요.';
+        return;
+      }
+      let diff = (a & ~b) >>> 0;
+      if (diff === 0) {
+        outEl.textContent = '출력: -1 (차집합 원소 없음)';
+        return;
+      }
+      const origDiff = diff;
+      const res = [];
+      while (diff > 0) {
+        const lsb = lowbit32(diff);
+        res.push(Math.round(Math.log2(lsb)));
+        diff -= lsb;
+      }
+      outEl.textContent = `출력: ${res.join(' ')} (diff = ${origDiff} = ${toTrimmedBinary(origDiff)}₂)`;
+    }
+
+    // ==========================================
+    // 4. 3개 언어 코드 탭 전환 및 클립보드 복사
+    // ==========================================
+    const activeLangState = { ex1: 'c', ex2: 'c', ex3: 'c' };
+
+    function switchLangTab(exKey, lang) {
+      activeLangState[exKey] = lang;
+      ['c', 'cpp', 'py'].forEach(item => {
+        const tabBtn = document.getElementById(`tab_${exKey}_${item}`);
+        const codePre = document.getElementById(`code_${exKey}_${item}`);
+        if (item === lang) {
+          tabBtn.className = 'px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-900 text-white cursor-pointer';
+          codePre.classList.remove('hidden');
+        } else {
+          tabBtn.className = 'px-4 py-2 rounded-lg font-bold text-sm sm:text-base bg-slate-200 text-slate-800 hover:bg-slate-300 cursor-pointer';
+          codePre.classList.add('hidden');
+        }
+      });
+    }
+
+    function copyCurrentCode(exKey, btnEl) {
+      const lang = activeLangState[exKey];
+      const codeText = document.getElementById(`code_${exKey}_${lang}`).innerText;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = codeText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        if (!document.execCommand('copy')) throw new Error('copy failed');
+        const originalText = btnEl.textContent;
+        btnEl.textContent = '복사 완료!';
+        btnEl.classList.add('bg-emerald-600', 'text-white', 'border-emerald-700');
+        btnEl.classList.remove('bg-white', 'text-slate-900');
+        setTimeout(() => {
+          btnEl.textContent = originalText;
+          btnEl.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-700');
+          btnEl.classList.add('bg-white', 'text-slate-900');
+        }, 1600);
+      } catch (err) {
+        btnEl.textContent = '복사 실패';
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // ==========================================
+    // 5. 수업용 인쇄 모드 (정답 숨기기) 토글
+    // ==========================================
+    let isWorksheetMode = false;
+
+    function toggleWorksheetMode() {
+      isWorksheetMode = !isWorksheetMode;
+      const btn = document.getElementById('togglePrintModeBtn');
+      const banner = document.getElementById('worksheetBanner');
+      const solutionBlocks = document.querySelectorAll('.solution-block');
+      document.body.classList.toggle('worksheet-mode', isWorksheetMode);
+
+      if (isWorksheetMode) {
+        btn.textContent = '학습 모드 복귀 (정답 보기)';
+        btn.classList.remove('bg-white', 'text-slate-900');
+        btn.classList.add('bg-amber-400', 'text-slate-950');
+        banner.classList.remove('hidden');
+        solutionBlocks.forEach(el => el.classList.add('hidden'));
+        // Preserve entered answers; hide them in the worksheet printout.
+      } else {
+        btn.textContent = '수업용 인쇄 모드 (정답 숨기기)';
+        btn.classList.add('bg-white', 'text-slate-900');
+        btn.classList.remove('bg-amber-400', 'text-slate-950');
+        banner.classList.add('hidden');
+        solutionBlocks.forEach(el => el.classList.remove('hidden'));
+      }
+    }
+
+    // 초기 로드 시 시뮬레이터 초기화
+    window.onload = function () {
+      initSimulator();
+    };
+  </script>
+</body>
+</html>
