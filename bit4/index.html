@@ -489,7 +489,7 @@
     <div id="op_and" class="result-box" style="margin-top:.6rem"></div>
     <pre><code><span class="kw">int</span> a = <span class="num">12</span>, b = <span class="num">10</span>;
 <span class="kw">int</span> c = a <span class="op">&amp;</span> b; <span class="cmt">// 8</span></code></pre>
-    <p style="font-size:14px;color:var(--text-dim)">💡 특정 비트가 켜져 있는지 확인하는 데 사용</p>
+    <p style="font-size:14px;color:var(--text-dim)"> 특정 비트가 켜져 있는지 확인하는 데 사용</p>
   </div>
 
   <!-- OR -->
@@ -498,7 +498,7 @@
     <div class="formula">A | B</div>
     <div id="op_or" class="result-box" style="border-color:var(--cyan);color:var(--cyan);margin-top:.6rem"></div>
     <pre><code><span class="kw">int</span> c = a <span class="op">|</span> b; <span class="cmt">// 14</span></code></pre>
-    <p style="font-size:14px;color:var(--text-dim)">💡 특정 비트를 켜는(Set) 데 사용</p>
+    <p style="font-size:14px;color:var(--text-dim)"> 특정 비트를 켜는(Set) 데 사용</p>
   </div>
 
   <!-- XOR -->
@@ -507,7 +507,7 @@
     <div class="formula">A ^ B</div>
     <div id="op_xor" class="result-box" style="border-color:var(--amber);color:var(--amber);margin-top:.6rem"></div>
     <pre><code><span class="kw">int</span> c = a <span class="op">^</span> b; <span class="cmt">// 6</span></code></pre>
-    <p style="font-size:14px;color:var(--text-dim)">💡 비트 토글(켜↔끄기)에 사용</p>
+    <p style="font-size:14px;color:var(--text-dim)"> 비트 토글(켜↔끄기)에 사용</p>
   </div>
 
   <!-- NOT -->
@@ -581,7 +581,7 @@
     <div class="result-box" style="margin-top:.6rem">11010₂ = 26 → 집합 {B, D, E}</div>
   </div>
 
-  <h3>🧪 집합 연산 실험</h3>
+  <h3> 집합 연산 실험</h3>
   <p style="color:var(--text-dim);font-size:14px;margin-bottom:1rem">원소를 클릭해서 두 집합을 구성하세요 (원소: A B C D E)</p>
 
   <div style="display:flex;gap:1.5rem;flex-wrap:wrap">
@@ -599,7 +599,7 @@
 
   <div id="set_results" class="card" style="margin-top:1.2rem"></div>
 
-  <h3>💻 코드로 보기</h3>
+  <h3> 코드로 보기</h3>
   <pre><code><span class="cmt">// 원소 i가 집합 S에 있는지 확인</span>
 <span class="kw">if</span> (S <span class="op">&amp;</span> (<span class="num">1</span> <span class="op">&lt;&lt;</span> i)) { <span class="cmt">/* 있음 */</span> }
 
@@ -639,7 +639,7 @@ S <span class="op">&amp;=</span> <span class="op">~</span>(<span class="num">1</
     </p>
   </div>
 
-  <h3>🎬 시각화 — 집합 S를 선택하세요</h3>
+  <h3> 시각화 — 집합 S를 선택하세요</h3>
   <div class="ctrl-row">
     <label>집합 S (비트마스크):</label>
     <input type="number" id="subS" value="7" min="1" max="31" oninput="renderSubsets()">
@@ -679,7 +679,7 @@ visited <span class="op">|=</span> (<span class="num">1</span> <span class="op">
 <span class="kw">if</span> (visited <span class="op">&amp;</span> (<span class="num">1</span> <span class="op">&lt;&lt;</span> i)) { <span class="cmt">/* 방문함 */</span> }</code></pre>
   </div>
 
-  <h3>🗺️ 미로 탐색 시뮬레이터</h3>
+  <h3> 미로 탐색 시뮬레이터</h3>
   <p style="font-size:14px;color:var(--text-dim);margin-bottom:.8rem">
     격자 크기 5×5 = 25칸, 각 칸을 비트 번호로 표현합니다.<br>
     BFS로 탐색하면서 visited 비트마스크가 어떻게 바뀌는지 확인하세요.
@@ -700,7 +700,7 @@ visited <span class="op">|=</span> (<span class="num">1</span> <span class="op">
     </div>
   </div>
 
-  <h3>💻 방문 체크 공식 정리</h3>
+  <h3> 방문 체크 공식 정리</h3>
   <table>
     <tr><th>동작</th><th>코드</th></tr>
     <tr><td>i번 방문 표시</td><td><code class="td-green">visited |= (1 &lt;&lt; i);</code></td></tr>
@@ -737,7 +737,7 @@ visited <span class="op">|=</span> (<span class="num">1</span> <span class="op">
   }
 }</code></pre>
 
-    <h3>🎮 TSP 시뮬레이터 (4개 도시)</h3>
+    <h3> TSP 시뮬레이터 (4개 도시)</h3>
     <div id="tsp_area"></div>
     <button class="btn" onclick="runTSP()" style="margin-top:.8rem">▶ 모든 경로 계산</button>
   </div>
